@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-01",
+  "preferences": {
+    "nodeIntegration": false,
+    "contextIsolation": true,
+    "sandbox": true
+  },
+  "reports": [
+    {
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "width": 768,
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "width": 360,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 768,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 360,
+      "violations": []
+    }
+  ],
+  "pageErrors": [],
+  "journeys": [
+    "folder authority",
+    "same-size hashing",
+    "duplicate view",
+    "preview",
+    "cancel native confirmation",
+    "apply",
+    "undo",
+    "responsive themes"
+  ]
+}

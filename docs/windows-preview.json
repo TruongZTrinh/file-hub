@@ -1,0 +1,10 @@
+{
+  "version": "0.1.0",
+  "platform": "win32-x64",
+  "path": "artifacts\\windows\\file-hub-0.1.0-win32-x64",
+  "exeSha256": "231ab12bb3b6dbe647855f969d282920a8544968510f6274311ba06da406a63d",
+  "signing": "bundled Electron runtime; no owner Authenticode signing",
+  "requiresNodeInstallation": false,
+  "requiresDevServer": false,
+  "sourceCommit": null
+}
