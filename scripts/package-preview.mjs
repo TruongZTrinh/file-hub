@@ -43,7 +43,8 @@ await fs.writeFile(
   path.join(app, "package.json"),
   JSON.stringify(packaged, null, 2),
 );
-// Materialize production packages instead of shipping pnpm's machine-local junctions.
+// Hoist each exact runtime package once. Duplicating ASN.1 metadata singletons under
+// every parent changes runtime behavior; pnpm junctions cannot be shipped portably.
 async function packageRoot(name, from) {
   const require = createRequire(from);
   let current = path.dirname(require.resolve(name));
@@ -60,30 +61,45 @@ async function packageRoot(name, from) {
     current = up;
   }
 }
-let packages = 0;
-async function copyDependency(name, from, target, ancestors = []) {
-  const resolved = await packageRoot(name, from);
-  if (ancestors.includes(resolved.directory))
-    throw Error("Review cyclic runtime dependency before packaging.");
+const graph = new Map();
+async function collect(name, from, optional = false) {
+  let resolved;
+  try {
+    resolved = await packageRoot(name, from);
+  } catch (e) {
+    if (optional) return;
+    throw e;
+  }
+  const old = graph.get(name);
+  if (old) {
+    if (old.manifest.version !== resolved.manifest.version)
+      throw Error(
+        "Review conflicting runtime versions before hoisting: " + name,
+      );
+    return;
+  }
+  graph.set(name, resolved);
+  for (const dep of Object.keys(resolved.manifest.dependencies ?? {}))
+    await collect(dep, path.join(resolved.directory, "package.json"));
+  for (const dep of Object.keys(resolved.manifest.optionalDependencies ?? {}))
+    await collect(dep, path.join(resolved.directory, "package.json"), true);
+  for (const dep of Object.keys(resolved.manifest.peerDependencies ?? {}))
+    await collect(
+      dep,
+      path.join(resolved.directory, "package.json"),
+      !!resolved.manifest.peerDependenciesMeta?.[dep]?.optional,
+    );
+}
+await collect("selfsigned", path.join(root, "package.json"));
+for (const [name, resolved] of graph) {
+  const target = path.join(app, "node_modules", name);
   await fs.mkdir(path.dirname(target), { recursive: true });
   await fs.cp(resolved.directory, target, {
     recursive: true,
     filter: (source) => path.basename(source) !== "node_modules",
   });
-  packages++;
-  for (const dep of Object.keys(resolved.manifest.dependencies ?? {}))
-    await copyDependency(
-      dep,
-      path.join(resolved.directory, "package.json"),
-      path.join(target, "node_modules", dep),
-      [...ancestors, resolved.directory],
-    );
 }
-await copyDependency(
-  "selfsigned",
-  path.join(root, "package.json"),
-  path.join(app, "node_modules/selfsigned"),
-);
+const packages = graph.size;
 await fs.writeFile(
   path.join(directory, "README.txt"),
   `File Hub ${manifest.version} local transfer preview\r\nKeep this entire folder together. Run FileHub.exe.\r\nEnable transfers only on a trusted private network. Allow the Windows Firewall private-network prompt if shown.\r\nPair by comparing all code groups on both devices. Approve each incoming transfer.\r\nNo Node installation or development server is required. No owner signing or public release is claimed.\r\n`,
