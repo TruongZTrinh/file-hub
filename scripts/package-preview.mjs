@@ -62,6 +62,7 @@ async function packageRoot(name, from) {
   }
 }
 const graph = new Map();
+const helperOverrides = new Map();
 async function collect(name, from, optional = false) {
   let resolved;
   try {
@@ -72,10 +73,18 @@ async function collect(name, from, optional = false) {
   }
   const old = graph.get(name);
   if (old) {
-    if (old.manifest.version !== resolved.manifest.version)
-      throw Error(
-        "Review conflicting runtime versions before hoisting: " + name,
-      );
+    if (old.manifest.version !== resolved.manifest.version) {
+      // tslib contains stateless compiler helpers; preserve each consumer's
+      // installed version. Stateful ASN.1 schema modules must stay shared.
+      if (
+        name !== "tslib" ||
+        Object.keys(resolved.manifest.dependencies ?? {}).length
+      )
+        throw Error(
+          "Review conflicting runtime versions before hoisting: " + name,
+        );
+      helperOverrides.set(path.dirname(from), resolved);
+    }
     return;
   }
   graph.set(name, resolved);
@@ -99,7 +108,22 @@ for (const [name, resolved] of graph) {
     filter: (source) => path.basename(source) !== "node_modules",
   });
 }
-const packages = graph.size;
+for (const [parent, resolved] of helperOverrides) {
+  const owner = [...graph.values()].find((p) => p.directory === parent);
+  if (!owner) throw Error("Missing helper consumer");
+  const target = path.join(
+    app,
+    "node_modules",
+    owner.manifest.name,
+    "node_modules/tslib",
+  );
+  await fs.mkdir(path.dirname(target), { recursive: true });
+  await fs.cp(resolved.directory, target, {
+    recursive: true,
+    filter: (source) => path.basename(source) !== "node_modules",
+  });
+}
+const packages = graph.size + helperOverrides.size;
 await fs.writeFile(
   path.join(directory, "README.txt"),
   `File Hub ${manifest.version} local transfer preview\r\nKeep this entire folder together. Run FileHub.exe.\r\nEnable transfers only on a trusted private network. Allow the Windows Firewall private-network prompt if shown.\r\nPair by comparing all code groups on both devices. Approve each incoming transfer.\r\nNo Node installation or development server is required. No owner signing or public release is claimed.\r\n`,
