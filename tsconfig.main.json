@@ -9,6 +9,9 @@
     "src/main.ts",
     "src/core.ts",
     "src/filesystem.ts",
-    "src/contracts.ts"
+    "src/contracts.ts",
+    "src/transfer.ts",
+    "src/transfer-protocol.ts",
+    "src/transfer-contracts.ts"
   ]
 }

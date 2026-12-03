@@ -6,11 +6,15 @@ import {
   protocol,
   net,
   session,
+  safeStorage,
+  clipboard,
 } from "electron";
 import { watch, mkdirSync, type FSWatcher } from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { FileService } from "./filesystem.js";
+import { hostname } from "node:os";
+import { TransferService } from "./transfer.js";
 import { inside } from "./core.js";
 const directory = path.dirname(fileURLToPath(import.meta.url));
 protocol.registerSchemesAsPrivileged([
@@ -28,6 +32,14 @@ if (!app.isPackaged && process.env.FILE_HUB_TEST_DATA) {
   mkdirSync(target, { recursive: true });
   app.setPath("userData", target);
 }
+// Explicit profiles let packaged QA run without accessing the owner's normal data.
+const explicitProfile = app.commandLine.getSwitchValue("user-data-dir");
+if (explicitProfile && (app.isPackaged || !process.env.FILE_HUB_TEST_DATA)) {
+  if (!path.isAbsolute(explicitProfile))
+    throw Error("Profile directory must be absolute.");
+  mkdirSync(explicitProfile, { recursive: true });
+  app.setPath("userData", explicitProfile);
+}
 let window: BrowserWindow;
 let watcher: FSWatcher | undefined;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -36,6 +48,29 @@ async function start() {
     path.join(app.getPath("userData"), "index-v1.json"),
   );
   await service.restore();
+  const transfer = new TransferService({
+    directory: path.join(app.getPath("userData"), "transfer-v1"),
+    name:
+      hostname()
+        .replace(/[\u0000-\u001f\u007f]/g, "")
+        .slice(0, 60) || "Windows PC",
+    seal: (text) => {
+      if (!safeStorage.isEncryptionAvailable())
+        throw Error(
+          "Windows key protection is unavailable. Transfers remain disabled.",
+        );
+      return safeStorage.encryptString(text);
+    },
+    unseal: (data) => {
+      if (!safeStorage.isEncryptionAvailable())
+        throw Error("Windows key protection is unavailable.");
+      return safeStorage.decryptString(data);
+    },
+  });
+  let transferError = "";
+  await transfer.init().catch((e) => {
+    transferError = String(e.message);
+  });
   const renderer = path.resolve(directory, "../renderer");
   protocol.handle("app", (request) => {
     const url = new URL(request.url);
@@ -75,6 +110,95 @@ async function start() {
       return fn(...args);
     });
   }
+  function transferAvailable() {
+    if (transferError) throw Error(transferError);
+  }
+  function stringArg(value: unknown, limit = 80) {
+    if (typeof value !== "string" || value.length > limit)
+      throw Error("Invalid transfer request.");
+    return value;
+  }
+  handler("transfer:state", () => {
+    transferAvailable();
+    return transfer.state();
+  });
+  handler("transfer:enable", (value) => {
+    transferAvailable();
+    if (typeof value !== "boolean") throw Error("Invalid setting.");
+    return transfer.enable(value);
+  });
+  handler("transfer:discover", () => {
+    transferAvailable();
+    transfer.discover();
+  });
+  handler("transfer:connect", (value) => {
+    transferAvailable();
+    return transfer.connect(stringArg(value));
+  });
+  handler("transfer:pair", (value) => {
+    transferAvailable();
+    return transfer.pair(stringArg(value));
+  });
+  handler("transfer:confirmPair", (id, accept) => {
+    transferAvailable();
+    if (typeof accept !== "boolean") throw Error("Invalid confirmation.");
+    return transfer.confirmPair(stringArg(id), accept);
+  });
+  handler("transfer:approve", (id, accept) => {
+    transferAvailable();
+    if (typeof accept !== "boolean") throw Error("Invalid confirmation.");
+    return transfer.approve(stringArg(id), accept);
+  });
+  handler("transfer:cancel", (id) => transfer.cancel(stringArg(id)));
+  handler("transfer:retry", (id) => transfer.retry(stringArg(id)));
+  handler("transfer:forget", async (id) => {
+    const value = stringArg(id);
+    const answer = await dialog.showMessageBox(window, {
+      type: "question",
+      buttons: ["Cancel", "Forget device"],
+      defaultId: 0,
+      cancelId: 0,
+      message: "Remove this device's transfer access?",
+      detail:
+        "Active transfers with this device will be cancelled. Pair again to reconnect.",
+    });
+    if (answer.response === 1) await transfer.forget(value);
+  });
+  handler("transfer:destination", async () => {
+    transferAvailable();
+    const result = await dialog.showOpenDialog(window, {
+      title: "Choose where File Hub saves received files",
+      properties: ["openDirectory", "createDirectory"],
+    });
+    if (!result.canceled && result.filePaths[0])
+      await transfer.setDestination(result.filePaths[0]);
+  });
+  handler("transfer:files", async (id) => {
+    transferAvailable();
+    const value = stringArg(id);
+    const result = await dialog.showOpenDialog(window, {
+      title: "Choose files to send",
+      properties: ["openFile", "multiSelections"],
+    });
+    if (!result.canceled && result.filePaths.length)
+      await transfer.sendFiles(value, result.filePaths);
+  });
+  handler("transfer:text", (id, text) => {
+    transferAvailable();
+    return transfer.sendText(stringArg(id), stringArg(text, 32768));
+  });
+  handler("transfer:copyText", (id) => {
+    const job = transfer
+      .state()
+      .jobs.find(
+        (j) =>
+          j.id === stringArg(id) &&
+          j.direction === "in" &&
+          j.status === "complete",
+      );
+    if (!job?.offer.text) throw Error("No accepted text in this transfer.");
+    clipboard.writeText(job.offer.text);
+  });
   function watchRoot() {
     watcher?.close();
     if (timer) clearTimeout(timer);
@@ -186,19 +310,29 @@ async function start() {
   });
   await window.loadURL("app://file-hub/index.html");
   watchRoot();
-  app.on("window-all-closed", () => {
+  app.on("window-all-closed", async () => {
     watcher?.close();
     if (timer) clearTimeout(timer);
+    await transfer.stop();
     app.quit();
   });
 }
-void app
-  .whenReady()
-  .then(start)
-  .catch((error) => {
-    console.error(
-      "File Hub startup failed:",
-      error instanceof Error ? error.message : "Unknown error",
-    );
-    app.quit();
-  });
+const primaryInstance = app.requestSingleInstanceLock();
+app.on("second-instance", () => {
+  if (window && !window.isDestroyed()) {
+    window.show();
+    window.focus();
+  }
+});
+if (!primaryInstance) app.quit();
+else
+  void app
+    .whenReady()
+    .then(start)
+    .catch((error) => {
+      console.error(
+        "File Hub startup failed:",
+        error instanceof Error ? error.message : "Unknown error",
+      );
+      app.quit();
+    });

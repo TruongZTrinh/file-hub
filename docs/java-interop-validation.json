@@ -1,0 +1,13 @@
+{
+  "date": "2026-12-03T09:45:35.242Z",
+  "exactAndroidEngineSource": true,
+  "realTls": true,
+  "mutualPairingCode": true,
+  "windowsToJavaMultipleFiles": true,
+  "javaToWindowsFile": true,
+  "javaToWindowsText": true,
+  "byteExact": true,
+  "zeroByteFile": true,
+  "deviceSafKeystoreNotTested": true,
+  "bytes": 2200384
+}

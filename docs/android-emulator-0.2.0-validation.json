@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-03",
+  "emulator": "Android 15 API 35, x86_64, 16 KiB pages",
+  "physicalDevice": false,
+  "finalApkSha256": "e9c11ab97a15650a390613a5b4cb1f698ce935b0c33b1a2c497f542d95967e5c",
+  "windowsToApkFinal": {
+    "name": "windows-challenge-release.bin",
+    "bytes": 1048613,
+    "sha256": "e1ee3cf5b1d71ba7e8493320e2b28b9e424cc75f867877e27294aae1dd84a571"
+  },
+  "apkToWindowsFinalPicker": {
+    "name": "android-release-source.txt",
+    "bytes": 49152,
+    "sha256": "a71f37c53107dfcc2ae457153905494e220eeec541123b378054fa8bfd15d6a4"
+  },
+  "nativeFilesSharesheetFileTransfer": true,
+  "nativeSharedTextFinal": true,
+  "keystoreTls": true,
+  "safReadWriteAndReadback": true,
+  "trustAndFolderGrantSurvivedUpdateAndEmulatorRestart": true,
+  "existingDocumentConflictPreservedOriginal": true,
+  "fixtureNetwork": "emulator NAT/ADB forwarding plus real TLS; no two-physical-device LAN discovery claim",
+  "bodyDataUsed": "synthetic fixtures only",
+  "finalPairingUsesIndependentInitiatorAndReceiverNonces": true,
+  "pairingCodesComparedAndMatchedOnActualApk": true
+}

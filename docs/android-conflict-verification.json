@@ -1,0 +1,8 @@
+{
+  "emulator": "emulator-5580",
+  "status": "error",
+  "error": "A file with this name already exists. Choose another folder or rename before retrying.",
+  "originalSha256": "e1ee3cf5b1d71ba7e8493320e2b28b9e424cc75f867877e27294aae1dd84a571",
+  "originalBytes": 1048613,
+  "preserved": true
+}

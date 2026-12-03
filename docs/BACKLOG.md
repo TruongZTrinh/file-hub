@@ -1,24 +1,22 @@
 # File Hub backlog
 
-0.1.0 preview checkpoint, 2026-12-01.
+0.2.0 transfer milestone, 2026-12-03. See PREVIEW_0.2.0.md, VALIDATION_0.2.0.md and TRANSFER_PROTOCOL.md for current implementation/evidence. This supersedes the 0.1.0 transfer-missing paragraph; existing organizer behavior remains.
 
-Implemented: authorized root/index persistence, bounded streaming enumeration, recursive Windows watch/rescan, classification, candidate SHA-256 duplicate review, search/filters/selection, normalize/numbered previews, native explicit confirmation, cancellation and conservative latest-batch session undo. Seven tests, typechecks/build, live Electron workflow and six responsive/a11y states passed. Windows preview is local only.
+## Transfer acceptance and follow-ups
 
-## Next functional milestones
+- Verify discovery and firewall behavior across two physical Windows/Android devices on ordinary Wi-Fi, hotspot and wired LANs. Manual IPv4 fallback is implemented; no IPv6/relay/Internet mode.
+- Verify OEM Android battery/background restrictions, Android 8+ compatibility, notification behavior, TalkBack/keyboard, font scaling and long-running transfers. Emulator evidence does not replace this.
+- Benchmark multi-GiB video/archive batches, quotas/full disks, lost Wi-Fi, provider errors and process death. Current streaming limits are not throughput evidence.
+- Improve durable byte-range resume and ambiguous lost-acknowledgement recovery. Current retry skips acknowledged files within the session; complete files stay saved and existing names are never overwritten.
+- Windows receive currently requires hard-link-capable storage such as local NTFS. Add a separately reviewed safe fallback before claiming FAT/exFAT/removable destinations.
+- Full localization/resource extraction and history virtualization at the 100-job cap. Android uses native controls and system appearance; native assistive-technology acceptance remains.
+- Owner production signing, installer/update policy and independent security review before public distribution.
 
-- Safe streamed ZIP extraction into a new exclusive destination with traversal, symlink, entry/size/ratio bounds and cancellation. Add RAR/7z only with justified dependencies/license review.
-- User-defined Downloads organization rules using the same preview/conflict/journal service; preserve originals until approval.
-- Crash-recoverable journal/history and multiple batches; inspect ambiguous partial operations instead of guessing rollback.
-- Authenticated local pairing, explicit file/text transfer approval, integrity verification and transfer history; Windows/Android companion after protocol acceptance.
-- Controlled Content Hub import handoff via implemented approved metadata contracts.
+## Organizer follow-ups
 
-## Quality / limitations
+- Streamed archive extraction with traversal/symlink/entry/size/ratio bounds; RAR/7z only with justified dependencies/license review.
+- Downloads rules through reviewed previews; durable crash-recovery journal and multiple undo batches.
+- Watcher recovery, large-library performance and explicit rehash guidance after external edits.
+- Content Hub handoff only through implemented, approved metadata contracts.
 
-- Hashing limit 500 MB/file, scan 10,000/depth12 and rendered 1,000-match limit are visible product bounds, not large-library benchmarks.
-- Harden watcher recovery/error reporting, reconnect behavior and global limits on total hash work.
-- Preserve cached index but invalidate hash evidence on restart; timestamp-preserving external edits still require explicit rehash.
-- Improve exact-byte display for tiny files, narrow-window appearance access and full localization.
-- Replace the provisional original folder mark with the approved suite when located; Windows executable resource customization/owner signing remains open.
-- Verify personal-folder UX/removable filesystems, keyboard/screen readers, 200% scaling and interrupted/crash behavior manually.
-
-Do not treat this narrow automation preview as the full File Hub/transfer scope completed. Continue Dev Hub/Prompt Hub independently while these later milestones remain queued.
+Do not expand to other ecosystem applications as part of this File Hub transfer milestone.

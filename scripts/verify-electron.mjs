@@ -24,6 +24,9 @@ try {
   const page = await application.firstWindow();
   const pageErrors = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page
+    .getByRole("button", { name: "Connected files", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Files, in good order." }),
   ).toBeVisible();
@@ -129,7 +132,7 @@ try {
         .analyze();
       reports.push({ theme, width, violations: report.violations });
       await page.screenshot({
-        path: `docs/screenshots/files-${theme}-${width}.png`,
+        path: `docs/screenshots/organizer-0.2.0-${theme}-${width}.png`,
         fullPage: true,
       });
     }
@@ -137,7 +140,7 @@ try {
   }
   expect(pageErrors).toEqual([]);
   await fs.writeFile(
-    "docs/electron-validation.json",
+    "docs/organizer-0.2.0-validation.json",
     JSON.stringify(
       {
         date: "2026-12-01",

@@ -6,3 +6,8 @@ artifacts/
 test-results/
 *.log
 .env*
+
+android/.gradle/
+android/**/build/
+android/local.properties
+*.keystore
