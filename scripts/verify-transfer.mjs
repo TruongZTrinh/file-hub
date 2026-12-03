@@ -45,6 +45,10 @@ async function launch(label) {
     expect(actual.version).toBe("0.2.0");
   }
   applications.push(app);
+  // A visible native window keeps packaged Chromium screenshot compositing active.
+  await app.evaluate(({ BrowserWindow }) => {
+    for (const window of BrowserWindow.getAllWindows()) window.show();
+  });
   const page = await app.firstWindow();
   page.on("pageerror", (e) => errors.push(e.message));
   await expect(

@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "versionCode": 1,
+  "package": "com.personal.filehub",
+  "minSdk": 26,
+  "targetSdk": 35,
+  "sourceCommit": "859844b13600982b5526c9b7114c5fd850d65379",
+  "path": "artifacts/android/file-hub-0.2.0-preview.apk",
+  "bytes": 51524,
+  "sha256": "e9c11ab97a15650a390613a5b4cb1f698ce935b0c33b1a2c497f542d95967e5c",
+  "abi": "universal Java APK; no native libraries",
+  "dexFiles": [
+    "classes.dex"
+  ],
+  "allowBackup": false,
+  "usesCleartextTraffic": false,
+  "broadStoragePermission": false,
+  "signing": "Android development certificate, no owner production signing",
+  "certificateSha256": "6402890ceb6aea5527a925b7259f5f5a53fd67fbb3b7f4cf610d939ff26add53",
+  "emulatorByteChecksMatchThisArtifact": true
+}

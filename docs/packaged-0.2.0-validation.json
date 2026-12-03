@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-03T10:07:46.779Z",
+  "realElectronInstances": 2,
+  "pairing": true,
+  "mutualApproval": true,
+  "multiFileTransportUnitTests": true,
+  "approvalBeforeWrite": true,
+  "verifiedBytes": 2097161,
+  "reverseTextAndClipboard": true,
+  "responsive": [
+    {
+      "theme": "light",
+      "width": 360,
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "width": 768,
+      "violations": []
+    },
+    {
+      "theme": "light",
+      "width": 1440,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 360,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 768,
+      "violations": []
+    },
+    {
+      "theme": "dark",
+      "width": 1440,
+      "violations": []
+    }
+  ],
+  "rendererErrors": [],
+  "physicalLanAndroid": false,
+  "packagedFilesVerified": 1160,
+  "packaged": true,
+  "syntheticProfilesConfirmed": true,
+  "sourceCommit": "859844b13600982b5526c9b7114c5fd850d65379"
+}
