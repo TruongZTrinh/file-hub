@@ -11,3 +11,13 @@ android/.gradle/
 android/**/build/
 android/local.properties
 *.keystore
+
+# Private signing material and generated installers
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.apk
+*.aab
+*.exe
