@@ -13,6 +13,7 @@ export interface TransferFile {
 export interface TransferOffer {
   files: TransferFile[];
   text?: string;
+  watchId?: string;
 }
 export interface PairReview {
   id: string;
@@ -42,6 +43,7 @@ export interface TransferJob {
   saved?: string[];
 }
 export interface TransferState {
+  autoReceivePeers: string[];
   enabled: boolean;
   device: Device;
   addresses: string[];
@@ -52,7 +54,15 @@ export interface TransferState {
   jobs: TransferJob[];
   notice: string;
 }
+export interface PairingQr {
+  address: string;
+  expires: number;
+  payload: string;
+}
 export interface TransferBridge {
+  feedbackTimeout(): Promise<number>;
+  autoReceive(fingerprint: string, enabled: boolean): Promise<void>;
+  pairingQr(address: string): Promise<PairingQr>;
   copyText(id: string): Promise<void>;
   state(): Promise<TransferState>;
   enable(value: boolean): Promise<void>;

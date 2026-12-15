@@ -99,7 +99,18 @@ export function offer(value: unknown): TransferOffer {
     return { name, size: f.size, sha256: f.sha256 };
   });
   if (total > MAX_TOTAL) throw Error("Batch exceeds 20 GiB.");
-  return { files, ...(o.text === undefined ? {} : { text: o.text }) };
+  if (
+    o.watchId !== undefined &&
+    (files.length !== 1 ||
+      typeof o.watchId !== "string" ||
+      !/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(o.watchId))
+  )
+    throw Error("Invalid watched-folder transfer.");
+  return {
+    files,
+    ...(o.text === undefined ? {} : { text: o.text }),
+    ...(o.watchId === undefined ? {} : { watchId: o.watchId }),
+  };
 }
 export function pairCode(
   a: string,

@@ -27,11 +27,13 @@ public final class InteropHarness {
   BufferedReader input=new BufferedReader(new InputStreamReader(System.in));String line;while((line=input.readLine())!=null){JSONObject cmd=new JSONObject(line),result=new JSONObject();String method=cmd.getString("method");try{
    if(method.equals("state"))result=engine.state();
    else if(method.equals("connect"))engine.connect(cmd.getString("address"));
+   else if(method.equals("connectQr"))engine.connectQr(cmd.getString("payload"));
    else if(method.equals("pair"))engine.pair(cmd.getString("fingerprint"));
    else if(method.equals("confirm"))engine.confirmPair(cmd.getString("id"),cmd.getBoolean("accept"));
    else if(method.equals("approve"))engine.approve(cmd.getString("id"),cmd.getBoolean("accept"));
    else if(method.equals("text"))result.put("job",engine.sendText(cmd.getString("fingerprint"),cmd.getString("text")));
    else if(method.equals("files")){List<File> files=new ArrayList<>();JSONArray list=cmd.getJSONArray("files");for(int i=0;i<list.length();i++)files.add(new File(list.getString(i)));result.put("job",engine.sendFiles(cmd.getString("fingerprint"),files));}
+   else if(method.equals("watchFile"))result.put("job",engine.sendWatchedFile(cmd.getString("fingerprint"),new File(cmd.getString("file")),cmd.getString("watchId")));
    else if(method.equals("cancel"))engine.cancel(cmd.getString("id"));
    else if(method.equals("stop")){engine.close();System.out.println(new JSONObject().put("result",true));System.out.flush();break;}
    else throw new IOException("Unknown test command.");

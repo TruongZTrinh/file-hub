@@ -8,8 +8,11 @@ import {
   RefreshCw,
   ShieldCheck,
   Send,
+  QrCode,
 } from "lucide-react";
 import type { TransferState } from "./transfer-contracts.js";
+import { PairingQrSheet } from "./pairing-qr-sheet.js";
+import { pairingAddress } from "./pairing-qr.js";
 function bytes(n: number) {
   return n < 1024
     ? `${n} B`
@@ -20,6 +23,13 @@ function bytes(n: number) {
         : `${(n / 1024 ** 3).toFixed(2)} GiB`;
 }
 export function TransferPanel() {
+  const [qrOpen, setQrOpen] = useState(false);
+  const [noticeTick, setNoticeTick] = useState(0);
+  const [feedbackFocused, setFeedbackFocused] = useState(false);
+  const showNotice = (value: string) => {
+    setNotice(value);
+    setNoticeTick((tick) => tick + 1);
+  };
   const [state, setState] = useState<TransferState | null>(null),
     [error, setError] = useState(""),
     [address, setAddress] = useState(""),
@@ -27,6 +37,26 @@ export function TransferPanel() {
     [recipient, setRecipient] = useState(""),
     [pending, setPending] = useState<string[]>([]),
     [notice, setNotice] = useState("");
+  useEffect(() => {
+    if (!notice || feedbackFocused) return;
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = (delay: number) => {
+      if (active)
+        timer = setTimeout(
+          () => setNotice(""),
+          Math.max(5000, Math.min(60000, delay)),
+        );
+    };
+    void window.transfers
+      .feedbackTimeout()
+      .then(schedule)
+      .catch(() => schedule(5000));
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [notice, noticeTick, feedbackFocused]);
   useEffect(() => {
     let active = true;
     const load = () =>
@@ -55,19 +85,33 @@ export function TransferPanel() {
       await action();
       setState(await window.transfers.state());
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Transfer failed.");
+      const message = e instanceof Error ? e.message : "Transfer failed.";
+      setError(
+        message.replace(
+          /^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/,
+          "",
+        ),
+      );
     } finally {
       running.current.delete(key);
       setPending((p) => p.filter((k) => k !== key));
     }
   }
   const busy = (key: string) => pending.includes(key);
+  const qrAddresses = (state?.addresses ?? []).filter((value) => {
+    try {
+      pairingAddress(value);
+      return !value.startsWith("127.");
+    } catch {
+      return false;
+    }
+  });
   return (
     <div className="transfer-page">
       <header>
         <div>
-          <span className="eyebrow">LOCAL TRANSFER</span>
-          <h1>Your files. Next device.</h1>
+          <span className="eyebrow">CONNECTED WORKSPACE</span>
+          <h1>Connected workspace</h1>
           <p>Send directly over your Wi-Fi or wired LAN.</p>
         </div>
         <button
@@ -82,9 +126,10 @@ export function TransferPanel() {
         </button>
       </header>
       {error && (
-        <p role="alert" className="error transfer-error">
-          {error}
-        </p>
+        <div role="alert" className="transfer-feedback error">
+          <p>{error}</p>
+          <button onClick={() => setError("")}>Dismiss</button>
+        </div>
       )}
       <section className="transfer-local" aria-label="This device">
         <div className="device-mark">
@@ -103,7 +148,21 @@ export function TransferPanel() {
             </div>
           )}
         </div>
+        <button
+          className="qr-show"
+          disabled={!state?.enabled}
+          onClick={() => setQrOpen(true)}
+        >
+          <QrCode size={18} aria-hidden="true" />
+          Show pairing QR
+        </button>
       </section>
+      {qrOpen && state?.enabled && (
+        <PairingQrSheet
+          addresses={qrAddresses}
+          onClose={() => setQrOpen(false)}
+        />
+      )}
       <div className="transfer-columns">
         <section className="transfer-card" aria-label="Devices">
           <div className="section-title">
@@ -244,11 +303,53 @@ export function TransferPanel() {
             <FolderOpen size={17} aria-hidden="true" />
             Choose receive folder
           </button>
+          {!!state?.peers.length && (
+            <fieldset className="auto-receive">
+              <legend>Save watched-folder files automatically</legend>
+              <p className="helper">
+                New files from watched folders on selected devices save here
+                without asking. Other requests still need approval.
+              </p>
+              {state.peers.map((device) => (
+                <label key={device.fingerprint}>
+                  <input
+                    type="checkbox"
+                    checked={(state.autoReceivePeers ?? []).includes(
+                      device.fingerprint,
+                    )}
+                    disabled={
+                      !state.destination || busy("auto" + device.fingerprint)
+                    }
+                    onChange={(event) => {
+                      const enabled = event.target.checked;
+                      void run("auto" + device.fingerprint, async () => {
+                        await window.transfers.autoReceive(
+                          device.fingerprint,
+                          enabled,
+                        );
+                        showNotice(
+                          enabled
+                            ? `Automatic saving enabled for ${device.name}.`
+                            : `Automatic saving paused for ${device.name}.`,
+                        );
+                      });
+                    }}
+                  />
+                  <span>{device.name}</span>
+                </label>
+              ))}
+              {!state.destination && (
+                <p className="helper">
+                  Choose a receive folder to enable automatic saving.
+                </p>
+              )}
+            </fieldset>
+          )}
           <div className="transfer-assurance">
             <ShieldCheck size={20} aria-hidden="true" />
             <p>
-              Approve each transfer. Files are encrypted in transit and checked
-              with SHA-256. Existing files are never overwritten.
+              Files are encrypted in transit and checked with SHA-256. Existing
+              files are never overwritten.
             </p>
           </div>
           <p className="helper">
@@ -475,10 +576,11 @@ export function TransferPanel() {
                     j.offer.text !== undefined &&
                     j.offer.text !== "[Text not retained in history]" && (
                       <button
+                        disabled={busy("copy")}
                         onClick={() =>
                           void run("copy", async () => {
                             await window.transfers.copyText(j.id);
-                            setNotice("Text copied to clipboard.");
+                            showNotice("Text copied to clipboard.");
                           })
                         }
                       >
@@ -491,9 +593,20 @@ export function TransferPanel() {
           })
         )}
       </section>
-      <p role="status" className="helper">
-        {notice}
-      </p>
+      {notice && !error && (
+        <div
+          role="status"
+          className="transfer-feedback"
+          onFocusCapture={() => setFeedbackFocused(true)}
+          onBlurCapture={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget as Node))
+              setFeedbackFocused(false);
+          }}
+        >
+          <p>{notice}</p>
+          <button onClick={() => setNotice("")}>Dismiss</button>
+        </div>
+      )}
     </div>
   );
 }

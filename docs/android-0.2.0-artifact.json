@@ -1,21 +1,22 @@
 {
-  "version": "0.2.0",
-  "versionCode": 1,
-  "package": "com.personal.filehub",
-  "minSdk": 26,
-  "targetSdk": 35,
-  "sourceCommit": "859844b13600982b5526c9b7114c5fd850d65379",
-  "path": "artifacts/android/file-hub-0.2.0-preview.apk",
-  "bytes": 51524,
-  "sha256": "e9c11ab97a15650a390613a5b4cb1f698ce935b0c33b1a2c497f542d95967e5c",
-  "abi": "universal Java APK; no native libraries",
-  "dexFiles": [
-    "classes.dex"
-  ],
-  "allowBackup": false,
-  "usesCleartextTraffic": false,
-  "broadStoragePermission": false,
-  "signing": "Android development certificate, no owner production signing",
-  "certificateSha256": "6402890ceb6aea5527a925b7259f5f5a53fd67fbb3b7f4cf610d939ff26add53",
-  "emulatorByteChecksMatchThisArtifact": true
+    "version":  "0.2.0",
+    "versionCode":  1,
+    "package":  "com.personal.filehub",
+    "minSdk":  26,
+    "targetSdk":  35,
+    "sourceCommit":  "39e7afa6c87c8b858091dd246d8c006648d198ee",
+    "path":  "artifacts/android/file-hub-0.2.0-preview.apk",
+    "bytes":  51440,
+    "sha256":  "1410a2d799ee84b718fdb4e252c1c4f7228f68b7a3291ef33c76211052628b5d",
+    "abi":  "universal Java APK; no native libraries",
+    "dexFiles":  [
+                     "classes.dex"
+                 ],
+    "allowBackup":  false,
+    "usesCleartextTraffic":  false,
+    "broadStoragePermission":  false,
+    "signing":  "Android development certificate, no owner production signing",
+    "certificateSha256":  "027201b63fbde97a49f088b95dce152b0937568c96da02774a1e18fbc074b300",
+    "emulatorByteChecksMatchThisArtifact":  false,
+    "builtOn":  "2026-12-14"
 }

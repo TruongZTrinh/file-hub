@@ -1,0 +1,327 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>File Hub — Transfer History</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-orange': '#E85D04',
+        'brand-amber': '#F48C06',
+        'light-primary': '#9F3D00',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#C74E00',
+        'light-on-primary-container': '#FFFBFF',
+        'light-secondary': '#8E4F00',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#FE9415',
+        'light-on-secondary-container': '#3B1E00',
+        'light-tertiary': '#005CAD',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#D5E3FF',
+        'light-on-tertiary-container': '#001C3B',
+        'light-success': '#146C2E',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#C4EED0',
+        'light-on-success-container': '#072711',
+        'light-warning': '#8A4F00',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFDCC1',
+        'light-on-warning-container': '#2E1600',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#410002',
+        'light-background': '#FFF8F5',
+        'light-on-background': '#1E1B19',
+        'light-surface': '#FFF8F5',
+        'light-surface-dim': '#E0D8D5',
+        'light-surface-bright': '#FFF8F5',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#FAF2EE',
+        'light-surface-container': '#F4ECE8',
+        'light-surface-container-high': '#EEE7E3',
+        'light-surface-container-highest': '#E9E1DD',
+        'light-on-surface': '#1E1B19',
+        'light-surface-variant': '#FFDBCD',
+        'light-on-surface-variant': '#594137',
+        'light-outline': '#8D7165',
+        'light-outline-variant': '#E1BFB2',
+        'light-inverse-surface': '#33302D',
+        'light-inverse-on-surface': '#F7EFEB',
+        'light-inverse-primary': '#FFB596',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#FFB596',
+        'dark-on-primary': '#581E00',
+        'dark-primary-container': '#F26411',
+        'dark-on-primary-container': '#2A0B00',
+        'dark-secondary': '#FFB877',
+        'dark-on-secondary': '#4B2700',
+        'dark-secondary-container': '#F18900',
+        'dark-on-secondary-container': '#2E1600',
+        'dark-tertiary': '#A6C8FF',
+        'dark-on-tertiary': '#003060',
+        'dark-tertiary-container': '#004787',
+        'dark-on-tertiary-container': '#D5E3FF',
+        'dark-success': '#6DD58C',
+        'dark-on-success': '#0A3818',
+        'dark-success-container': '#0F5223',
+        'dark-on-success-container': '#C4EED0',
+        'dark-warning': '#FFB877',
+        'dark-on-warning': '#4B2700',
+        'dark-warning-container': '#6C3A00',
+        'dark-on-warning-container': '#FFDCC1',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#161311',
+        'dark-on-background': '#E9E1DD',
+        'dark-surface': '#161311',
+        'dark-surface-dim': '#161311',
+        'dark-surface-bright': '#3C3836',
+        'dark-surface-container-lowest': '#100E0C',
+        'dark-surface-container-low': '#1E1B19',
+        'dark-surface-container': '#221F1D',
+        'dark-surface-container-high': '#2D2927',
+        'dark-surface-container-highest': '#383432',
+        'dark-on-surface': '#E9E1DD',
+        'dark-surface-variant': '#594137',
+        'dark-on-surface-variant': '#E1BFB2',
+        'dark-outline': '#A98A7E',
+        'dark-outline-variant': '#4A3A33',
+        'dark-inverse-surface': '#E9E1DD',
+        'dark-inverse-on-surface': '#33302D',
+        'dark-inverse-primary': '#A33E00',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '28px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '15px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '240ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.05, 0.7, 0.1, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 0.8, 0.15)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] max-w-[412px] mx-auto flex flex-col bg-light-surface dark:bg-dark-surface relative pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Shared Mobile App Header -->
+    <header class="sticky top-0 z-20 bg-light-surface/95 dark:bg-dark-surface/95 px-page-margin h-14 flex items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <span class="w-9 h-9 rounded-DEFAULT bg-gradient-to-br from-brand-orange to-brand-amber text-light-on-primary shadow-sm flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">swap_horiz</span>
+        </span>
+        <div class="min-w-0">
+          <span data-design-text-token="title-md" class="block font-headline text-title-md text-light-on-surface dark:text-dark-on-surface leading-tight truncate">File Hub</span>
+          <span data-design-text-token="label-sm" class="block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant leading-tight">by TPT</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-gutter-xs shrink-0">
+        <button type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-light-success-container dark:bg-dark-success-container text-light-on-success-container dark:text-dark-on-success-container font-label text-label-sm" aria-label="Connection status: Office Wi-Fi 6E">
+          <span class="w-2 h-2 rounded-full bg-light-success dark:bg-dark-success shrink-0"></span>
+          <span data-design-text-token="label-sm" class="tabular-nums">LAN Ready</span>
+        </button>
+        <a href="../settings-mobile/Settings.html" aria-label="Device settings" class="w-9 h-9 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px]">tune</span>
+        </a>
+        <button type="button" onclick="document.documentElement.classList.toggle(&#39;dark&#39;)" aria-label="Toggle light or dark theme" class="w-9 h-9 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px]">contrast</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 px-page-margin pt-gutter-sm flex flex-col gap-gutter-lg">
+
+      <!-- Title & Non-Destructive Clear Action -->
+      <div class="flex items-center justify-between gap-gutter-md">
+        <div>
+          <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Transfer History</h1>
+          <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant text-balance">Clearing history keeps underlying files intact</p>
+        </div>
+        <button type="button" class="px-3.5 py-2 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-sm text-light-on-surface-variant dark:text-dark-on-surface-variant font-label text-label-md shrink-0">
+          <span data-design-text-token="label-md">Clear log</span>
+        </button>
+      </div>
+
+      <!-- Search & Filter Pills -->
+      <div class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm px-gutter-md py-2 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-sm">
+          <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">search</span>
+          <input type="search" aria-label="Search transfer history" placeholder="Search files or device names..." class="flex-1 min-w-0 bg-transparent border-0 p-0 text-body-md text-light-on-surface dark:text-dark-on-surface placeholder:text-light-on-surface-variant dark:placeholder:text-dark-on-surface-variant focus:ring-0">
+        </div>
+        <div class="flex flex-wrap gap-gutter-xs">
+          <button type="button" class="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-light-primary to-light-primary-container dark:from-dark-primary dark:to-dark-secondary text-light-on-primary dark:text-dark-on-primary font-label text-label-md">All</button>
+          <button type="button" class="px-3.5 py-1.5 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface shadow-sm font-label text-label-md">Received</button>
+          <button type="button" class="px-3.5 py-1.5 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-on-surface dark:text-dark-on-surface shadow-sm font-label text-label-md">Sent</button>
+          <button type="button" class="px-3.5 py-1.5 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container text-light-error dark:text-dark-error shadow-sm font-label text-label-md">Failed</button>
+        </div>
+      </div>
+
+      <!-- Today Group -->
+      <section aria-label="Today transfers" class="flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant px-1">Today · Dec 14</h2>
+        <ul class="divide-y divide-light-surface-container-high dark:divide-dark-surface-container-high rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-sm">
+          <!-- Success Received -->
+          <li class="flex items-center justify-between gap-gutter-md px-gutter-md py-3 min-h-14">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDjSBrJph5YD5jyoFNv1SXppPrbyCD7Y2NQnA3grZIZnuiWp3DHAMRneoexMtyyZbaGoiQrIVCngVa_VGkIJtFS2IMLiN2bqSdcZHZP1l4NjQlIaDg0xJxIPDf6SpPtcolKLiN5pHgM1VA6gjw7HRVogxNVEuIx0pTuA17zRaFvWdX0xVMMbwJrCkLWgQqLG0n0ZpnrtdyedacdpOWa_fckVmMZfu7NjKP19jBY_4Vpv5iVJMkm-6bCNx_Bvw" alt="Headphones product photo" class="w-10 h-10 rounded-sm object-cover shrink-0">
+              <div class="min-w-0">
+                <span data-design-text-token="title-md" class="block font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Headphones_Hero_01.jpg</span>
+                <span data-design-text-token="body-md" class="block font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">From Studio-Win11 · 18.4 MB · 10:14</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" class="px-3 py-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-label text-label-sm">Open</button>
+              <button type="button" aria-label="Remove log entry" class="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high">
+                <span class="material-symbols-outlined text-[18px]">delete_outline</span>
+              </button>
+            </div>
+          </li>
+
+          <!-- Failed / Retryable -->
+          <li class="flex items-center justify-between gap-gutter-md px-gutter-md py-3 min-h-14">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="w-10 h-10 rounded-sm bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]">error_outline</span>
+              </span>
+              <div class="min-w-0">
+                <span data-design-text-token="title-md" class="block font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Q4_Product_Roadmap_Final.pdf</span>
+                <span data-design-text-token="body-md" class="block font-body text-body-md text-light-error dark:text-dark-error tabular-nums">Failed · Studio-Win11 · 14.2 MB</span>
+              </div>
+            </div>
+            <a href="../active-transfer-mobile/ActiveTransfer.html" class="px-3.5 py-1.5 rounded-full bg-light-error-container dark:bg-dark-error-container text-light-on-error-container dark:text-dark-on-error-container font-label text-label-sm shrink-0">Retry</a>
+          </li>
+
+          <!-- Cancelled -->
+          <li class="flex items-center justify-between gap-gutter-md px-gutter-md py-3 min-h-14">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="w-10 h-10 rounded-sm bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]">cancel</span>
+              </span>
+              <div class="min-w-0">
+                <span data-design-text-token="title-md" class="block font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Raw_Footage_Archive.zip</span>
+                <span data-design-text-token="body-md" class="block font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">Cancelled · TPT-ThinkPad-X1 · 412 MB</span>
+              </div>
+            </div>
+            <button type="button" aria-label="Remove log entry" class="w-8 h-8 rounded-full flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:bg-light-surface-container-low dark:hover:bg-dark-surface-container-high shrink-0">
+              <span class="material-symbols-outlined text-[18px]">delete_outline</span>
+            </button>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Yesterday Group -->
+      <section aria-label="Yesterday transfers" class="flex flex-col gap-gutter-sm">
+        <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant dark:text-dark-on-surface-variant px-1">Yesterday · Dec 13</h2>
+        <ul class="divide-y divide-light-surface-container-high dark:divide-dark-surface-container-high rounded-lg bg-light-surface-container-lowest dark:bg-dark-surface-container shadow-sm">
+          <li class="flex items-center justify-between gap-gutter-md px-gutter-md py-3 min-h-14">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCzNryig4HSrU9x222qqfAopU6dnOWAjHZIp3FUHbpSTcBRp8Y8KnLGoIKFFuMoWut__drl6_DIJMCeTSC0GuvoxeEYZX-BIb6JULjyGdP6Ipe2HKYmGPG4kOKc4yFKXIbTuUV7fT-YcxdlwS-vadTCRIMLB2zbFBUETG4Q8gm86aW9COFLIJHJuPHo9KzQ8DNZk2lRrQ7Tk0Q-7qyUGrUtL-_5o0VWUCFLsiQoRWkuDtBe2_722JR9mJ4_" alt="Studio desk photo" class="w-10 h-10 rounded-sm object-cover shrink-0">
+              <div class="min-w-0">
+                <span data-design-text-token="title-md" class="block font-title text-title-md text-light-on-surface dark:text-dark-on-surface truncate">Desk_Setup_Raw.jpg</span>
+                <span data-design-text-token="body-md" class="block font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">To Studio-Win11 · 22.1 MB · 18:42</span>
+              </div>
+            </div>
+            <button type="button" class="px-3 py-1 rounded-full bg-light-surface-container-low dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-label text-label-sm shrink-0">Open</button>
+          </li>
+        </ul>
+      </section>
+
+    </main>
+
+    <!-- Floating Pill Custom Mobile Navigation Bar -->
+    <nav aria-label="Primary navigation" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-[380px] z-30 rounded-xl bg-light-surface-container-lowest dark:bg-dark-surface-container-high shadow-xl px-2 h-16 grid grid-cols-5 items-center">
+      <a href="../home-mobile/Home.html" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant py-1 hover:text-light-on-surface dark:hover:text-dark-on-surface">
+        <span class="material-symbols-outlined text-[22px]">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../file-library-mobile/FileLibrary.html" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant py-1 hover:text-light-on-surface dark:hover:text-dark-on-surface">
+        <span class="material-symbols-outlined text-[22px]">folder</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Files</span>
+      </a>
+      <div class="flex items-center justify-center -mt-6">
+        <a href="../quick-send-mobile/QuickSend.html" aria-label="Transfer" class="w-14 h-14 rounded-full bg-gradient-to-br from-brand-orange to-brand-amber text-light-on-primary shadow-lg flex items-center justify-center ring-4 ring-light-surface dark:ring-dark-surface transition-transform duration-state-change active:scale-95">
+          <span class="material-symbols-outlined text-[24px]">swap_vert</span>
+        </a>
+      </div>
+      <a href="TransferHistory.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 text-light-primary dark:text-dark-primary py-1">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">history</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">History</span>
+      </a>
+      <a href="../device-discovery-mobile/DeviceDiscovery.html" class="flex flex-col items-center justify-center gap-0.5 text-light-on-surface-variant dark:text-dark-on-surface-variant py-1 hover:text-light-on-surface dark:hover:text-dark-on-surface">
+        <span class="material-symbols-outlined text-[22px]">devices</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Devices</span>
+      </a>
+    </nav>
+
+  </div>
+
+
+</body></html>

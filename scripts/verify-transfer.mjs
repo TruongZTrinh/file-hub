@@ -6,6 +6,17 @@ const previewExe = process.env.FILE_HUB_PREVIEW_EXE;
 const prefix = previewExe ? "packaged-transfer" : "transfer";
 const root = process.cwd(),
   stamp = Date.now();
+const manifest = JSON.parse(await fs.readFile("package.json", "utf8"));
+const captureScreenshots = process.env.FILE_HUB_QA_SCREENSHOTS !== "0";
+async function screenshot(page, name) {
+  if (!captureScreenshots) return;
+  await page.bringToFront();
+  await page.screenshot({
+    path: `docs/screenshots/${name}.png`,
+    fullPage: true,
+    timeout: 10000,
+  });
+}
 const fixtures = path.join(root, ".test-tmp", `transfer-ui-${stamp}`);
 await fs.mkdir(fixtures, { recursive: true });
 const receive = path.join(fixtures, "received");
@@ -29,7 +40,11 @@ async function launch(label) {
   delete env.ELECTRON_RUN_AS_NODE;
   const app = await electron.launch({
     ...(previewExe ? { executablePath: previewExe } : {}),
-    args: previewExe ? [`--user-data-dir=${env.FILE_HUB_TEST_DATA}`] : ["."],
+    args: [
+      ...(previewExe ? [`--user-data-dir=${env.FILE_HUB_TEST_DATA}`] : ["."]),
+      "--disable-backgrounding-occluded-windows",
+      "--disable-renderer-backgrounding",
+    ],
     cwd: root,
     env,
     timeout: 60000,
@@ -42,7 +57,7 @@ async function launch(label) {
     }));
     expect(actual.profile).toBe(env.FILE_HUB_TEST_DATA);
     expect(actual.packaged).toBe(true);
-    expect(actual.version).toBe("0.2.0");
+    expect(actual.version).toBe(manifest.version);
   }
   applications.push(app);
   // A visible native window keeps packaged Chromium screenshot compositing active.
@@ -89,10 +104,7 @@ try {
   expect(await a.page.locator(".pair-code").textContent()).toBe(
     await b.page.locator(".pair-code").textContent(),
   );
-  await a.page.screenshot({
-    path: `docs/screenshots/${prefix}-pairing.png`,
-    fullPage: true,
-  });
+  await screenshot(a.page, `${prefix}-pairing`);
   await a.page
     .getByRole("button", { name: "Codes match", exact: true })
     .click();
@@ -126,10 +138,7 @@ try {
     b.page.getByRole("button", { name: "Accept files", exact: true }),
   ).toBeVisible();
   expect(await fs.readdir(receive)).toEqual([]);
-  await b.page.screenshot({
-    path: `docs/screenshots/${prefix}-approval.png`,
-    fullPage: true,
-  });
+  await screenshot(b.page, `${prefix}-approval`);
   await b.page
     .getByRole("button", { name: "Accept files", exact: true })
     .click();
@@ -167,10 +176,7 @@ try {
         document.activeElement?.blur();
         window.scrollTo(0, 0);
       });
-      await a.page.screenshot({
-        path: `docs/screenshots/${prefix}-${theme}-${width}.png`,
-        fullPage: true,
-      });
+      await screenshot(a.page, `${prefix}-${theme}-${width}`);
       expect(
         await a.page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth,
@@ -197,12 +203,13 @@ try {
   expect(errors).toEqual([]);
   await fs.writeFile(
     previewExe
-      ? "docs/packaged-0.2.0-validation.json"
+      ? `docs/packaged-${manifest.version}-validation.json`
       : "docs/transfer-electron-validation.json",
     JSON.stringify(
       {
         date: new Date().toISOString(),
         realElectronInstances: 2,
+        screenshotCapturePassed: captureScreenshots,
         pairing: true,
         mutualApproval: true,
         multiFileTransportUnitTests: true,

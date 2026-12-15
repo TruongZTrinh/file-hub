@@ -22,6 +22,10 @@ contextBridge.exposeInMainWorld(
     destination: () => ipcRenderer.invoke("transfer:destination"),
     discover: () => ipcRenderer.invoke("transfer:discover"),
     connect: (address) => ipcRenderer.invoke("transfer:connect", address),
+    pairingQr: (address) => ipcRenderer.invoke("transfer:pairingQr", address),
+    autoReceive: (id, enabled) =>
+      ipcRenderer.invoke("transfer:autoReceive", id, enabled),
+    feedbackTimeout: () => ipcRenderer.invoke("transfer:feedbackTimeout"),
     pair: (fingerprint) => ipcRenderer.invoke("transfer:pair", fingerprint),
     confirmPair: (id, accept) =>
       ipcRenderer.invoke("transfer:confirmPair", id, accept),

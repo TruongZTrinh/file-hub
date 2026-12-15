@@ -15,16 +15,18 @@ import java.util.*;
 import java.util.concurrent.*;
 public final class TransferService extends Service {
  public static volatile TransferEngine engine;
+ public static volatile AutoSendManager autoSend;
  public static volatile String error="";
  public static volatile boolean starting;
  private WifiManager.MulticastLock multicast;
  private volatile TransferEngine owned;
+ private AutoSendManager ownedWatcher;
  private volatile boolean destroyed;
  private final ExecutorService worker=Executors.newSingleThreadExecutor();
  @Override public void onCreate(){super.onCreate();starting=true;NotificationManager manager=getSystemService(NotificationManager.class);manager.createNotificationChannel(new NotificationChannel("transfers-v1","Local file transfers",NotificationManager.IMPORTANCE_LOW));
   Intent open=new Intent(this,MainActivity.class);PendingIntent pi=PendingIntent.getActivity(this,0,open,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
   Intent stop=new Intent(this,TransferService.class).setAction("stop");PendingIntent si=PendingIntent.getService(this,1,stop,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
-  Notification notification=new Notification.Builder(this,"transfers-v1").setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle("File Hub transfers enabled").setContentText("Receive requests need your approval. Tap to open.").setContentIntent(pi).addAction(new Notification.Action.Builder(null,"Turn off",si).build()).setOngoing(true).build();
+  Notification notification=new Notification.Builder(this,"transfers-v1").setSmallIcon(android.R.drawable.stat_sys_upload).setContentTitle("File Hub transfers enabled").setContentText("Local transfers and configured folder watching are available. Tap to open.").setContentIntent(pi).addAction(new Notification.Action.Builder(null,"Turn off",si).build()).setOngoing(true).build();
   startForeground(1,notification);error="";
   worker.execute(()->{try{
    KeyStore keys=KeyStore.getInstance("AndroidKeyStore");keys.load(null);String alias="file-hub.tls.v1";
@@ -36,7 +38,7 @@ public final class TransferService extends Service {
    SSLContext tls=SSLContext.getInstance("TLS");tls.init(new KeyManager[]{km},new TrustManager[]{trust},new SecureRandom());
    TransferEngine next=new TransferEngine(tls,TransferEngine.hash(cert.getEncoded()),Build.MODEL,new AndroidStore(this));
    WifiManager wifi=(WifiManager)getApplicationContext().getSystemService(WIFI_SERVICE);if(wifi!=null){multicast=wifi.createMulticastLock("filehub-discovery-v1");multicast.setReferenceCounted(false);multicast.acquire();}
-   if(destroyed){next.close();return;}next.enable(true);owned=next;if(destroyed){next.close();return;}engine=next;starting=false;
+   if(destroyed){next.close();return;}next.enable(true);owned=next;if(destroyed){next.close();return;}engine=next;try{ownedWatcher=new AutoSendManager(this,next);if(destroyed){ownedWatcher.close();next.close();return;}autoSend=ownedWatcher;}catch(Exception e){error="Transfers work, but automatic sending is unavailable. Check phone storage.";}starting=false;
   }catch(Exception e){starting=false;error=e.getMessage()==null?"Cannot start transfers.":e.getMessage();stopSelf();}});
  }
  private static void validateSelfSigned(X509Certificate[] chain)throws java.security.cert.CertificateException {
@@ -46,5 +48,5 @@ public final class TransferService extends Service {
  @Override public int onStartCommand(Intent intent,int flags,int startId){if(intent!=null&&"stop".equals(intent.getAction()))stopSelf();return START_NOT_STICKY;}
  @Override public IBinder onBind(Intent intent){return null;}
  @Override public void onTimeout(int startId,int fgsType){stopSelf();}
- @Override public void onDestroy(){destroyed=true;starting=false;worker.execute(()->{TransferEngine old=owned;if(engine==old)engine=null;if(old!=null)old.close();if(multicast!=null&&multicast.isHeld())multicast.release();});worker.shutdown();super.onDestroy();}
+ @Override public void onDestroy(){destroyed=true;starting=false;if(autoSend==ownedWatcher)autoSend=null;if(ownedWatcher!=null)ownedWatcher.close();worker.execute(()->{TransferEngine old=owned;if(engine==old)engine=null;if(old!=null)old.close();if(multicast!=null&&multicast.isHeld())multicast.release();});worker.shutdown();super.onDestroy();}
 }

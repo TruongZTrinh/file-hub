@@ -3,8 +3,9 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 const root = process.cwd(),
+  manifest = JSON.parse(await fs.readFile("package.json", "utf8")),
   receipt = JSON.parse(
-    await fs.readFile("docs/windows-0.2.0-artifact.json", "utf8"),
+    await fs.readFile(`docs/windows-${manifest.version}-artifact.json`, "utf8"),
   );
 const directory = path.resolve(root, receipt.path);
 for (const [relative, expected] of Object.entries(receipt.files)) {
@@ -22,13 +23,16 @@ console.log(
 process.env.FILE_HUB_PREVIEW_EXE = path.join(directory, "FileHub.exe");
 await import("./verify-transfer.mjs");
 const checked = JSON.parse(
-  await fs.readFile("docs/packaged-0.2.0-validation.json", "utf8"),
+  await fs.readFile(
+    `docs/packaged-${manifest.version}-validation.json`,
+    "utf8",
+  ),
 );
 checked.packagedFilesVerified = Object.keys(receipt.files).length;
 checked.packaged = true;
 checked.syntheticProfilesConfirmed = true;
 checked.sourceCommit = receipt.sourceCommit;
 await fs.writeFile(
-  "docs/packaged-0.2.0-validation.json",
+  `docs/packaged-${manifest.version}-validation.json`,
   JSON.stringify(checked, null, 2),
 );

@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-14T08:19:01.754Z",
+  "realElectronRenderer": true,
+  "syntheticIpcSettings": true,
+  "actualFileSavingTestedSeparately": true,
+  "successAndBusy": true,
+  "errorDismissalAndPersistence": true,
+  "repeatedSuccessTimer": true,
+  "cancelledFolderPicker": true,
+  "headerHeightUnchanged": true,
+  "responsive": [
+    {
+      "theme": "light",
+      "width": 360,
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "width": 768,
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "width": 1440,
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "width": 360,
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "width": 768,
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "width": 1440,
+      "violations": 0
+    }
+  ]
+}

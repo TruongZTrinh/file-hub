@@ -4,7 +4,9 @@ import path from "node:path";
 import readline from "node:readline";
 import { generate } from "selfsigned";
 import { TransferService } from "../dist/main/transfer.js";
+import { createPairingQr } from "../dist/main/pairing-qr.js";
 import { strict as assert } from "node:assert";
+import { randomUUID } from "node:crypto";
 const root = process.cwd(),
   run = path.join(root, ".test-tmp", `java-interop-${Date.now()}`);
 await fs.mkdir(run, { recursive: true });
@@ -25,6 +27,8 @@ const compile = spawnSync(
     "-d",
     classes,
     "android/app/src/main/java/com/personal/filehub/TransferEngine.java",
+    "android/app/src/main/java/com/personal/filehub/PairingQr.java",
+    "android/app/src/main/java/com/personal/filehub/FolderWatcher.java",
     "tests/java/InteropHarness.java",
   ],
   { cwd: root, encoding: "utf8" },
@@ -107,13 +111,45 @@ try {
   await desktop.init();
   await desktop.enable(true);
   const j = await call("state");
-  await desktop.connect(`127.0.0.1:${j.device.port}`);
-  await desktop.pair(j.device.fingerprint);
+  const qr = createPairingQr(
+    `127.0.0.1:${desktop.state().device.port}`,
+    desktop.state().device.fingerprint,
+  );
+  const contents = JSON.parse(qr.payload);
+  for (const invalid of [
+    "https://example.test/",
+    qr.payload + "x",
+    qr.payload + "x".repeat(512),
+    JSON.stringify({ ...contents, protocol: "filehub-pair/2" }),
+    JSON.stringify({ ...contents, address: "8.8.8.8:53375" }),
+    JSON.stringify({ ...contents, address: "192.168.1.256:53375" }),
+    JSON.stringify({ ...contents, address: "192.168.01.1:53375" }),
+    JSON.stringify({ ...contents, address: "192.168.1.1:65536" }),
+    JSON.stringify({ ...contents, expires: Date.now() - 1 }),
+    JSON.stringify({ ...contents, expires: Date.now() + 600000 }),
+    JSON.stringify({ ...contents, expires: "later" }),
+    JSON.stringify({ ...contents, extra: "ignored?" }),
+    JSON.stringify({ ...contents, fingerprint: "0".repeat(64) }),
+  ])
+    await assert.rejects(call("connectQr", { payload: invalid }));
+  assert.equal((await call("state")).pairs.length, 0);
+  assert.equal(desktop.state().pairs.length, 0);
+  await call("connectQr", { payload: qr.payload });
+  await assert.rejects(
+    call("connectQr", { payload: qr.payload }),
+    /existing pairing/,
+  );
+  assert.equal((await call("state")).peers.length, 0);
+  assert.equal(desktop.state().peers.length, 0);
   const jp = (await call("state")).pairs[0],
     dp = desktop.state().pairs[0];
   assert.equal(jp.code, dp.code);
-  await call("confirm", { id: jp.id, accept: true });
   await desktop.confirmPair(dp.id, true);
+  assert.equal(desktop.state().peers.length, 0);
+  await call("confirm", { id: jp.id, accept: true });
+  await call("connectQr", { payload: qr.payload });
+  assert.equal((await call("state")).pairs.length, 0);
+  assert.equal((await call("state")).peers.length, 1);
   const a = path.join(run, "windows.bin"),
     z = path.join(run, "empty.txt");
   const bytes = Buffer.alloc(2 * 1024 * 1024 + 13, 41);
@@ -176,6 +212,48 @@ try {
     await fs.readFile(path.join(receive, "android-document.bin")),
     reverse,
   );
+  await desktop.setAutoReceive(j.device.fingerprint, true);
+  const watched = path.join(run, "screenshot.png");
+  const screenshot = Buffer.alloc(8197, 73);
+  await fs.writeFile(watched, screenshot);
+  const watchId = randomUUID();
+  const sendWatched = () =>
+    call("watchFile", {
+      fingerprint: desktop.state().device.fingerprint,
+      file: watched,
+      watchId,
+    });
+  const automatic = (await sendWatched()).job;
+  await wait(
+    () => call("state"),
+    (s) => s.jobs.find((job) => job.id === automatic)?.status === "complete",
+  );
+  assert.deepEqual(
+    await fs.readFile(path.join(receive, "screenshot.png")),
+    screenshot,
+  );
+  const jobCount = desktop.state().jobs.length;
+  const duplicate = (await sendWatched()).job;
+  await wait(
+    () => call("state"),
+    (s) => s.jobs.find((job) => job.id === duplicate)?.status === "complete",
+  );
+  assert.equal(desktop.state().jobs.length, jobCount);
+  await fs.writeFile(watched, Buffer.alloc(8197, 74));
+  const changed = (await sendWatched()).job;
+  const changedState = await wait(
+    () => call("state"),
+    (s) => s.jobs.find((job) => job.id === changed)?.status === "error",
+  );
+  assert.match(
+    changedState.jobs.find((job) => job.id === changed).error,
+    /differs/,
+  );
+  assert.deepEqual(
+    await fs.readFile(path.join(receive, "screenshot.png")),
+    screenshot,
+  );
+  await desktop.setAutoReceive(j.device.fingerprint, false);
   const tid = (
     await call("text", {
       fingerprint: desktop.state().device.fingerprint,
@@ -199,9 +277,15 @@ try {
         exactAndroidEngineSource: true,
         realTls: true,
         mutualPairingCode: true,
+        qrPairing: true,
+        invalidExpiredAndMismatchedQrRejected: true,
+        repeatedScanDoesNotDuplicatePairing: true,
         windowsToJavaMultipleFiles: true,
         javaToWindowsFile: true,
         javaToWindowsText: true,
+        watchedFileAutomaticApproval: true,
+        watchedFileRepeatAcknowledgedWithoutCopy: true,
+        watchedIdentityContentMismatchRejected: true,
         byteExact: true,
         zeroByteFile: true,
         deviceSafKeystoreNotTested: true,

@@ -14,7 +14,9 @@ Part of [Productivity Suite](https://github.com/TruongZTrinh/productivity-suite)
 
 ## Preview
 
-**0.2.0 development preview - Windows x64 and Android 8.0/API 26+.** No account, cloud relay, or external service is required. Both endpoints must run File Hub; the protocol is not compatible with LocalSend.
+**0.4.0 development preview - Windows x64 and Android 8.0/API 26+.** No account, cloud relay, or external service is required. Both endpoints must run File Hub; the protocol is not compatible with LocalSend.
+
+New: choose a **watched folder** on Android to send new files to a paired PC automatically. Windows can explicitly allow automatic saving from that phone into its receive folder. Originals stay on Android. See the [0.4.0 guide and validation limits](docs/PREVIEW_0.4.0.md). QR pairing remains available; earlier transfer screenshots and 0.2.0 validation below remain historical evidence.
 
 <img src="docs/screenshots/packaged-transfer-light-1440.png" width="840" alt="Packaged Windows File Hub with paired devices, receive-folder selection and verified synthetic transfer history" />
 
@@ -28,6 +30,8 @@ Screenshots come from packaged-desktop and emulator testing with synthetic trans
 
 - **Direct transfer:** files, text, and URLs over private Wi-Fi or wired LAN, with discovery and manual IPv4 connection.
 - **Explicit trust:** pinned TLS identities, pairing codes compared and confirmed on both devices, and approval for each incoming offer.
+- **QR pairing:** scan the Windows QR with Android to connect without typing an address; QR scanning preserves two-sided code confirmation.
+- **Watched folder:** automatically copy new stable files from one selected Android folder to a paired PC, with durable delivery IDs, retry/backoff and explicit per-phone automatic saving on Windows.
 - **Verified bytes:** streamed file data, size/SHA-256 verification, and rejection of occupied destination filenames.
 - **Transfer controls:** progress, cancellation, current-session retry, receive-folder selection, and local metadata history.
 - **Android integration:** Keystore-backed identity, system file/folder pickers, incoming Sharesheet support, and a visible transfer service notification.
@@ -69,7 +73,7 @@ To produce a new versioned portable folder after building:
 pnpm package:preview
 ```
 
-The output is `artifacts/windows/file-hub-0.2.0-win32-x64/`. Run `FileHub.exe` with the entire folder retained. The packager refuses to overwrite an existing versioned folder and materializes runtime dependencies without pnpm junctions.
+The output is `artifacts/windows/file-hub-0.4.0-win32-x64/`. Run `FileHub.exe` with the entire folder retained. The packager refuses to overwrite an existing versioned folder and materializes runtime dependencies without pnpm junctions.
 
 ## Build Android
 

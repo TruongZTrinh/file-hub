@@ -1,0 +1,20 @@
+{
+    "version":  "0.4.0",
+    "versionCode":  3,
+    "package":  "com.personal.filehub",
+    "minSdk":  26,
+    "targetSdk":  35,
+    "sourceCommit":  "39e7afa6c87c8b858091dd246d8c006648d198ee",
+    "sourceDirty":  true,
+    "builtOn":  "2026-12-14",
+    "path":  "artifacts/android/file-hub-0.4.0-preview.apk",
+    "bytes":  365916,
+    "sha256":  "3a30b0aab2cdc803f289516801f0bf447133fdd30a8956e0db5695756b834d63",
+    "signing":  "Android development certificate, no owner production signing",
+    "certificateSha256":  "027201b63fbde97a49f088b95dce152b0937568c96da02774a1e18fbc074b300",
+    "nativeFolderDeviceChecks":  false,
+    "emulatorBlockedBy":  "Hardware acceleration unavailable; isolated software emulator did not become available",
+    "coordinatorAssertions":  32,
+    "lintErrors":  0,
+    "lintWarnings":  27
+}

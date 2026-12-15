@@ -135,6 +135,19 @@ async function start() {
     transferAvailable();
     return transfer.connect(stringArg(value));
   });
+  handler("transfer:pairingQr", (value) => {
+    transferAvailable();
+    return transfer.pairingQr(stringArg(value));
+  });
+  handler("transfer:autoReceive", (id, enabled) => {
+    transferAvailable();
+    if (typeof enabled !== "boolean")
+      throw Error("Invalid automatic saving preference.");
+    return transfer.setAutoReceive(stringArg(id), enabled);
+  });
+  handler("transfer:feedbackTimeout", () =>
+    app.isAccessibilitySupportEnabled() ? 20000 : 5000,
+  );
   handler("transfer:pair", (value) => {
     transferAvailable();
     return transfer.pair(stringArg(value));

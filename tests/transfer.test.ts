@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { TransferService } from "../src/transfer.js";
 import {
   filename,
@@ -91,6 +91,146 @@ describe("transfer protocol validation", () => {
   });
 });
 describe("real TLS endpoints", () => {
+  it("auto-saves only watched files from an allowed peer and revokes permission on folder change", async () => {
+    const a = await fixture("Phone"),
+      b = await fixture("PC");
+    await expect(
+      b.service.setAutoReceive(a.service.state().device.fingerprint, true),
+    ).rejects.toThrow("Pair");
+    await pair(a.service, b.service);
+    const remote = { ...b.service.state().device, host: "127.0.0.1" };
+    const request = (payload: unknown) =>
+      (a.service as any).request(remote, "/offers", payload);
+    await b.service.setAutoReceive(a.service.state().device.fingerprint, true);
+    const files = [
+      {
+        name: "new.png",
+        size: 4,
+        sha256: createHash("sha256").update("data").digest("hex"),
+      },
+    ];
+    const manual = await request({ files });
+    expect(
+      b.service.state().jobs.find((job) => job.id === manual.id)?.status,
+    ).toBe("waiting");
+    await b.service.cancel(manual.id);
+    const payload = { files, watchId: randomUUID() };
+    const automatic = await request(payload);
+    expect(
+      b.service.state().jobs.find((job) => job.id === automatic.id)?.status,
+    ).toBe("ready");
+    expect((await request(payload)).id).toBe(automatic.id);
+    await b.service.setAutoReceive(a.service.state().device.fingerprint, false);
+    expect(
+      b.service.state().jobs.find((job) => job.id === automatic.id)?.status,
+    ).toBe("cancelled");
+    const notAllowed = await request({ files, watchId: randomUUID() });
+    expect(
+      b.service.state().jobs.find((job) => job.id === notAllowed.id)?.status,
+    ).toBe("waiting");
+    await b.service.cancel(notAllowed.id);
+    await b.service.setAutoReceive(a.service.state().device.fingerprint, true);
+    const other = path.join(b.dir, "other");
+    await fs.mkdir(other);
+    await b.service.setDestination(other);
+    expect(b.service.state().autoReceivePeers).toEqual([]);
+  }, 20000);
+  it("acknowledges a completed watched file after restart without overwriting or creating another copy", async () => {
+    const a = await fixture("Phone"),
+      b = await fixture("PC");
+    await pair(a.service, b.service);
+    await b.service.setAutoReceive(a.service.state().device.fingerprint, true);
+    const source = path.join(a.dir, "new.png");
+    await fs.writeFile(source, "data");
+    const payload = {
+      files: [
+        {
+          name: "new.png",
+          size: 4,
+          sha256: createHash("sha256").update("data").digest("hex"),
+        },
+      ],
+      watchId: randomUUID(),
+    };
+    const request = (target: TransferService, body: unknown) =>
+      (a.service as any).request(
+        { ...target.state().device, host: "127.0.0.1" },
+        "/offers",
+        body,
+      );
+    const first = await request(b.service, payload);
+    await (a.service as any).request(
+      { ...b.service.state().device, host: "127.0.0.1" },
+      `/offers/${first.id}/files/0`,
+      undefined,
+      undefined,
+      { file: source, size: 4, onBytes: () => {} },
+    );
+    expect(await request(b.service, payload)).toEqual({
+      id: first.id,
+      complete: true,
+    });
+    await b.service.stop();
+    const restarted = new TransferService({
+      directory: b.dir,
+      name: "PC",
+      seal: (text) => Buffer.from(text),
+      unseal: (bytes) => bytes.toString(),
+      discovery: false,
+      host: "127.0.0.1",
+    });
+    services.push(restarted);
+    await restarted.init();
+    await restarted.enable(true);
+    expect(restarted.state().autoReceivePeers).toContain(
+      a.service.state().device.fingerprint,
+    );
+    expect(await request(restarted, payload)).toEqual({
+      id: first.id,
+      complete: true,
+    });
+    expect(await fs.readdir(b.receive)).toEqual(["new.png"]);
+    await expect(
+      request(restarted, {
+        ...payload,
+        files: [{ ...payload.files[0], sha256: "0".repeat(64) }],
+      }),
+    ).rejects.toThrow("differs");
+    const collision = await request(restarted, {
+      ...payload,
+      watchId: randomUUID(),
+    });
+    expect(
+      restarted.state().jobs.find((job) => job.id === collision.id)?.status,
+    ).toBe("error");
+    expect(await fs.readFile(path.join(b.receive, "new.png"), "utf8")).toBe(
+      "data",
+    );
+    await restarted.forget(a.service.state().device.fingerprint);
+    expect(restarted.state().autoReceivePeers).toEqual([]);
+  }, 20000);
+  it("issues pairing QR codes only for a current local listener address", async () => {
+    const a = await fixture("QR host");
+    const address = a.service
+      .state()
+      .addresses.find((value) =>
+        /^(10\.|172\.|192\.168\.|169\.254\.)/.test(value),
+      );
+    if (address) {
+      const qr = a.service.pairingQr(address);
+      expect(JSON.parse(qr.payload).fingerprint).toBe(
+        a.service.state().device.fingerprint,
+      );
+      expect(a.service.state().peers).toHaveLength(0);
+    }
+    expect(() => a.service.pairingQr("192.168.255.255:1024")).toThrow(
+      "address changed",
+    );
+    await a.service.enable(false);
+    expect(() => a.service.pairingQr(address ?? "192.168.1.1:53375")).toThrow(
+      "Enable transfers",
+    );
+  });
   it("requires confirmation on both sides and approval before byte-identical multi-file delivery", async () => {
     const a = await fixture("Sender"),
       b = await fixture("Receiver");

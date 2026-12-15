@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-14T08:28:25.447Z",
+  "exactAndroidCoordinator": true,
+  "syntheticFilesystem": true,
+  "androidSafNotTested": true,
+  "baselineSkipped": true,
+  "checks": 32,
+  "removedSourceQueueRecovery": true,
+  "pauseAndCancellation": true,
+  "snapshotRaceRecovery": true,
+  "corruptLedgerPreserved": true,
+  "stableFilesOnly": true,
+  "durableRetryIdentity": true,
+  "revokedPermission": true,
+  "pauseDuringCommit": true,
+  "sourcePreserved": true,
+  "conflictPaused": true
+}

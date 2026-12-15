@@ -1,8 +1,12 @@
 apply plugin: 'com.android.application'
+dependencies {
+ implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+ implementation 'com.google.zxing:core:3.5.3'
+}
 android {
  namespace 'com.personal.filehub'
  compileSdk 35
- defaultConfig { applicationId 'com.personal.filehub'; minSdk 26; targetSdk 35; versionCode 1; versionName '0.2.0' }
+ defaultConfig { applicationId 'com.personal.filehub'; minSdk 26; targetSdk 35; versionCode 3; versionName '0.4.0' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
  buildTypes { release { signingConfig signingConfigs.debug; minifyEnabled false } }
 }

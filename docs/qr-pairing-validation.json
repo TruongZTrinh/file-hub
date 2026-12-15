@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-14T02:44:23.896Z",
+  "realElectron": true,
+  "nativeZxingPngDecode": true,
+  "cameraFramesNotTested": true,
+  "expiryRefresh": true,
+  "errorRecovery": true,
+  "busyAndCancelledGeneration": true,
+  "escapeFocus": true,
+  "noNetwork": true,
+  "responsive": [
+    {
+      "theme": "light",
+      "width": 360,
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "width": 768,
+      "violations": 0
+    },
+    {
+      "theme": "light",
+      "width": 1440,
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "width": 360,
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "width": 768,
+      "violations": 0
+    },
+    {
+      "theme": "dark",
+      "width": 1440,
+      "violations": 0
+    }
+  ]
+}

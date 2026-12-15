@@ -15,6 +15,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { pipeline } from "node:stream/promises";
 import { Transform } from "node:stream";
 import { generate } from "selfsigned";
+import { createPairingQr } from "./pairing-qr.js";
 import type {
   Device,
   PairReview,
@@ -127,6 +128,11 @@ function sameFile(a: import("node:fs").Stats, b: import("node:fs").Stats) {
 }
 
 export class TransferService {
+  private autoReceivePeers = new Set<string>();
+  private watchReceipts = new Map<
+    string,
+    { peer: string; watchId: string; id: string; signature: string }
+  >();
   private identity!: Identity;
   private self!: Device;
   private server?: https.Server;
@@ -190,6 +196,17 @@ export class TransferService {
         const d = device(p);
         this.peers.set(d.fingerprint, d);
       }
+      for (const id of (saved.autoReceivePeers ?? []).slice(0, 100))
+        if (this.peers.has(fingerprint(id))) this.autoReceivePeers.add(id);
+      for (const receipt of (saved.watchReceipts ?? []).slice(-5000)) {
+        if (
+          this.peers.has(receipt.peer) &&
+          /^[a-f0-9-]{36}$/.test(receipt.watchId) &&
+          /^[a-f0-9-]{36}$/.test(receipt.id) &&
+          /^[a-f0-9]{64}$/.test(receipt.signature)
+        )
+          this.watchReceipts.set(`${receipt.peer}:${receipt.watchId}`, receipt);
+      }
       this.history = (saved.history ?? [])
         .slice(0, 100)
         .map((j: TransferJob) => ({
@@ -209,6 +226,8 @@ export class TransferService {
     const data = JSON.stringify({
       version: 1,
       destination: this.destination,
+      autoReceivePeers: [...this.autoReceivePeers],
+      watchReceipts: [...this.watchReceipts.values()],
       peers: [...this.peers.values()],
       history: this.history
         .filter((j) => j.offer.files.length || j.offer.text !== undefined)
@@ -217,6 +236,7 @@ export class TransferService {
           ...j,
           offer: {
             files: j.offer.files,
+            ...(j.offer.watchId ? { watchId: j.offer.watchId } : {}),
             ...(j.offer.text !== undefined
               ? { text: "[Text not retained in history]" }
               : {}),
@@ -239,6 +259,7 @@ export class TransferService {
   state(): TransferState {
     const now = Date.now();
     return structuredClone({
+      autoReceivePeers: [...this.autoReceivePeers],
       enabled: !!this.server,
       device: this.self,
       addresses: Object.values(os.networkInterfaces())
@@ -265,6 +286,7 @@ export class TransferService {
     if (real !== path.resolve(root) || (await fs.lstat(root)).isSymbolicLink())
       throw Error("Choose a real local folder, not a linked folder.");
     if (!(await fs.stat(real)).isDirectory()) throw Error("Choose a folder.");
+    if (this.destination !== real) this.autoReceivePeers.clear();
     this.destination = real;
     await this.persist();
   }
@@ -525,6 +547,12 @@ export class TransferService {
       socket.destroy();
     }
   }
+  pairingQr(address: string) {
+    if (!this.server) throw Error("Enable transfers first.");
+    if (!this.state().addresses.includes(address))
+      throw Error("This network address changed. Choose an available address.");
+    return createPairingQr(address, this.self.fingerprint);
+  }
   async connect(addressValue: string) {
     if (!this.server) throw Error("Enable transfers first.");
     const match = /^(\d{1,3}(?:\.\d{1,3}){3}):(\d{4,5})$/.exec(
@@ -619,6 +647,9 @@ export class TransferService {
   async forget(id: string) {
     fingerprint(id);
     this.peers.delete(id);
+    this.autoReceivePeers.delete(id);
+    for (const [key, receipt] of this.watchReceipts)
+      if (receipt.peer === id) this.watchReceipts.delete(key);
     for (const p of this.pairs.values())
       if (p.device.fingerprint === id) this.pairs.delete(p.id);
     for (const x of this.incoming.values())
@@ -633,6 +664,30 @@ export class TransferService {
     if (!p) throw Error("Pair with this device first.");
     const fresh = this.nearby.get(id);
     return fresh ? { ...p, host: fresh.host, port: fresh.port } : p;
+  }
+  async setAutoReceive(id: string, enabled: boolean) {
+    fingerprint(id);
+    if (!this.peers.has(id)) throw Error("Pair with this device first.");
+    if (enabled) {
+      if (!this.destination) throw Error("Choose a receive folder first.");
+      await this.checkRoot(this.destination);
+      this.autoReceivePeers.add(id);
+    } else {
+      this.autoReceivePeers.delete(id);
+      for (const incoming of this.incoming.values())
+        if (
+          incoming.fingerprint === id &&
+          incoming.job.offer.watchId &&
+          active(incoming.job)
+        )
+          await this.cancel(incoming.job.id);
+    }
+    try {
+      await this.persist();
+    } catch (error) {
+      this.autoReceivePeers.delete(id);
+      throw error;
+    }
   }
   private addJob(job: TransferJob) {
     if (this.history.filter(active).length >= 5)
@@ -981,6 +1036,17 @@ export class TransferService {
           : "ready";
       if (x.job.status === "complete" || x.controller.signal.aborted)
         await this.cleanup(x);
+      if (x.job.status === "complete" && x.job.offer.watchId) {
+        const receipt = {
+          peer: x.fingerprint,
+          watchId: x.job.offer.watchId,
+          id: x.job.id,
+          signature: fp(Buffer.from(JSON.stringify(x.job.offer))),
+        };
+        this.watchReceipts.set(`${receipt.peer}:${receipt.watchId}`, receipt);
+        if (this.watchReceipts.size > 5000)
+          this.watchReceipts.delete(this.watchReceipts.keys().next().value!);
+      }
       await this.persist();
     } catch (e) {
       this.fail(x.job, e);
@@ -1059,6 +1125,27 @@ export class TransferService {
       );
     if (url === "/offers" && req.method === "POST") {
       const payload = offer(await jsonBody(req));
+      if (payload.watchId) {
+        const receipt = this.watchReceipts.get(`${remote}:${payload.watchId}`);
+        if (receipt) {
+          if (receipt.signature !== fp(Buffer.from(JSON.stringify(payload))))
+            throw Error(
+              "Watched file differs from the completed transfer. Review the source file.",
+            );
+          return reply(res, { id: receipt.id, complete: true });
+        }
+        for (const existing of this.incoming.values()) {
+          if (
+            existing.fingerprint === remote &&
+            existing.job.offer.watchId === payload.watchId &&
+            active(existing.job)
+          ) {
+            if (JSON.stringify(existing.job.offer) !== JSON.stringify(payload))
+              throw Error("Watched file changed during transfer.");
+            return reply(res, { id: existing.job.id });
+          }
+        }
+      }
       const job: TransferJob = {
         id: randomUUID(),
         peer: this.peers.get(remote)!.name,
@@ -1080,6 +1167,14 @@ export class TransferService {
         controller: new AbortController(),
       });
       await this.persist();
+      if (payload.watchId && this.autoReceivePeers.has(remote)) {
+        try {
+          await this.approve(job.id, true);
+        } catch (error) {
+          this.fail(job, error);
+          await this.persist();
+        }
+      }
       return reply(res, { id: job.id });
     }
     const match =

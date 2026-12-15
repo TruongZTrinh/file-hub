@@ -40,7 +40,7 @@ public final class TransferEngine implements Closeable {
  private final ScheduledExecutorService timer=Executors.newSingleThreadScheduledExecutor();
  private static class Pair {String id,nonce,challenge,code;JSONObject device;boolean outgoing;volatile boolean confirmed;long expires;}
  private static class Job {
-  String id,peer,fp;JSONObject offer,device;boolean incoming;long date,total;volatile long bytes,expires;
+  String id,peer,fp,watchId;JSONObject offer,device;boolean incoming;long date,total;volatile long bytes,expires;
   volatile String status="waiting",error="";volatile boolean cancelled,busy;final Set<Socket> sockets=ConcurrentHashMap.newKeySet();
   final List<String> saved=new CopyOnWriteArrayList<>();final Set<Integer> received=ConcurrentHashMap.newKeySet();
   volatile int acknowledged;List<File> sources=new ArrayList<>();File stage;String remoteId,destination;
@@ -68,7 +68,7 @@ public final class TransferEngine implements Closeable {
   JSONArray fs=o.getJSONArray("files");if(fs.length()>100)throw new IOException("At most 100 files.");String text=o.has("text")?o.getString("text"):null;
   if((fs.length()==0&&(text==null||text.trim().isEmpty()))||(fs.length()>0&&text!=null)||(text!=null&&text.getBytes(StandardCharsets.UTF_8).length>32768))throw new IOException("Send files or up to 32 KiB of text.");
   long total=0;Set<String> names=new HashSet<>();JSONArray safe=new JSONArray();for(int i=0;i<fs.length();i++){JSONObject f=fs.getJSONObject(i);String n=filename(f.getString("name"));long size=f.getLong("size");if(f.getDouble("size")!=size||size<0||size>MAX_FILE||!f.getString("sha256").matches("[a-f0-9]{64}")||!names.add(n.toLowerCase(Locale.ROOT)))throw new IOException("Invalid or duplicate file metadata.");total+=size;safe.put(new JSONObject().put("name",n).put("size",size).put("sha256",f.getString("sha256")));}
-  if(total>MAX_TOTAL)throw new IOException("Batch exceeds 20 GiB.");JSONObject result=new JSONObject().put("files",safe);if(text!=null)result.put("text",text);return result;
+  if(total>MAX_TOTAL)throw new IOException("Batch exceeds 20 GiB.");JSONObject result=new JSONObject().put("files",safe);if(text!=null)result.put("text",text);if(o.has("watchId")){Object watched=o.get("watchId");if(!(watched instanceof String)||fs.length()!=1||!((String)watched).matches("[a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12}"))throw new IOException("Invalid watched-folder transfer.");result.put("watchId",watched);}return result;
  }
  private static JSONObject validDevice(JSONObject d,String host)throws Exception{
   int port=d.getInt("port");String n=d.getString("name");if(port<1024||port>65535||n.trim().isEmpty()||n.length()>60||n.matches(".*[\\x00-\\x1f\\x7f].*"))throw new IOException("Invalid device announcement.");return new JSONObject().put("name",n).put("fingerprint",fp(d.getString("fingerprint"))).put("host",lan(host==null?d.getString("host"):host)).put("port",port).put("seenAt",System.currentTimeMillis());
@@ -119,7 +119,20 @@ public final class TransferEngine implements Closeable {
   }finally{if(job!=null)job.sockets.remove(s);s.close();}
  }
  public void connect(String address)throws Exception{
-  if(server==null)throw new IOException("Enable transfers first.");if(!address.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}:[0-9]{4,5}"))throw new IOException("Enter a local IPv4 address and port.");String[] bits=address.split(":");JSONObject d=validDevice(new JSONObject().put("name","Unverified").put("fingerprint",String.join("",Collections.nCopies(64,"0"))).put("host",bits[0]).put("port",Integer.parseInt(bits[1])),null);SSLSocket s=socket(d,false,null);String actual;try{actual=hash(s.getSession().getPeerCertificates()[0].getEncoded());}finally{s.close();}d.put("fingerprint",actual);JSONObject hello=validDevice(request(d,"/hello",null,null,null,0),bits[0]);if(!actual.equals(hello.getString("fingerprint")))throw new IOException("Identity mismatch.");nearby.put(actual,hello);if(peers.containsKey(actual)){peers.put(actual,hello);persist();}
+  connect(address,null);
+ }
+ private void connect(String address,String expected)throws Exception{
+  if(server==null)throw new IOException("Enable transfers first.");if(!address.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}:[0-9]{4,5}"))throw new IOException("Enter a local IPv4 address and port.");String[] bits=address.split(":");JSONObject d=validDevice(new JSONObject().put("name","Unverified").put("fingerprint",expected==null?String.join("",Collections.nCopies(64,"0")):fp(expected)).put("host",bits[0]).put("port",Integer.parseInt(bits[1])),null);SSLSocket s=socket(d,expected!=null,null);String actual;try{actual=hash(s.getSession().getPeerCertificates()[0].getEncoded());}finally{s.close();}d.put("fingerprint",actual);JSONObject hello=validDevice(request(d,"/hello",null,null,null,0),bits[0]);if(!actual.equals(hello.getString("fingerprint")))throw new IOException("Identity mismatch.");nearby.put(actual,hello);if(peers.containsKey(actual)){peers.put(actual,hello);persist();}
+ }
+ public void connectQr(String payload)throws Exception{
+  PairingQr qr=PairingQr.parse(payload,System.currentTimeMillis());
+  if(qr.fingerprint.equals(fingerprint))throw new IOException("Scan the QR code on the other device.");
+  connect(qr.address,qr.fingerprint);
+  if(qr.expires<=System.currentTimeMillis())throw new IOException("Pairing QR code expired. Show a new code.");
+  if(peers.containsKey(qr.fingerprint)){notice="Already paired. Ready to send.";return;}
+  for(Pair p:pairs.values())if(p.device.getString("fingerprint").equals(qr.fingerprint))throw new IOException("Review the existing pairing request first.");
+  pair(qr.fingerprint);
+  notice="Compare the pairing codes on both devices to finish.";
  }
  public void pair(String id)throws Exception{fp(id);if(server==null)throw new IOException("Enable transfers first.");JSONObject d=nearby.get(id);if(d==null)throw new IOException("Device is no longer visible.");if(pairs.size()>=8)throw new IOException("Finish existing pairing requests first.");byte[] random=new byte[16];new SecureRandom().nextBytes(random);String nonce=hex(random);JSONObject response=request(d,"/pair/request",new JSONObject().put("device",self()).put("nonce",nonce),null,null,0);Pair p=new Pair();p.id=response.getString("id");if(!p.id.matches("[a-f0-9-]{36}"))throw new IOException("Invalid pairing response.");p.nonce=nonce;p.challenge=response.getString("challenge");p.device=d;p.code=pairCode(fingerprint,id,nonce,p.challenge);p.outgoing=true;p.expires=System.currentTimeMillis()+120000;pairs.put(p.id,p);}
  public void confirmPair(String id,boolean yes)throws Exception{Pair p=pairs.get(id);if(p==null||p.expires<System.currentTimeMillis())throw new IOException("Pairing expired.");if(!yes){pairs.remove(id);return;}p.confirmed=true;if(!p.outgoing)return;while(p.expires>System.currentTimeMillis()&&pairs.containsKey(id)){JSONObject result=request(p.device,"/pair/finish",new JSONObject().put("id",id),null,null,0);if(result.optBoolean("accepted")){if(peers.size()>=100&&!peers.containsKey(p.device.getString("fingerprint")))throw new IOException("Trusted device limit reached.");peers.put(p.device.getString("fingerprint"),p.device);persist();pairs.remove(id);return;}Thread.sleep(750);}throw new IOException("Pairing expired or rejected.");}
@@ -128,13 +141,22 @@ public final class TransferEngine implements Closeable {
  private synchronized void add(Job j)throws Exception{int n=0;for(Job x:history)if(active(x))n++;if(n>=5)throw new IOException("At most five pending transfers.");history.add(0,j);jobs.put(j.id,j);while(history.size()>100){Job old=history.remove(history.size()-1);if(!active(old))jobs.remove(old.id);}}
  private Job outgoing(String id)throws Exception{JSONObject d=peer(id);Job j=new Job();j.id=UUID.randomUUID().toString();j.fp=id;j.peer=d.getString("name");j.device=d;j.date=System.currentTimeMillis();add(j);return j;}
  public String sendFiles(String id,List<File> files)throws Exception{
-  if(files.isEmpty()||files.size()>100)throw new IOException("Choose 1-100 files.");Job j=outgoing(id);j.sources=new ArrayList<>(files);
-  senders.execute(()->{try{JSONArray list=new JSONArray();for(File f:files){if(j.cancelled)throw new IOException("Cancelled.");if(!f.isFile()||!f.getCanonicalPath().equals(f.getAbsolutePath())||f.length()>MAX_FILE)throw new IOException("Choose regular files up to 8 GiB.");long size=f.length(),modified=f.lastModified();MessageDigest sha=MessageDigest.getInstance("SHA-256");try(InputStream in=new FileInputStream(f)){byte[] b=new byte[65536];int n;long hashed=0;while((n=in.read(b))!=-1){if(j.cancelled)throw new IOException("Cancelled.");hashed+=n;if(hashed>size)throw new IOException("File size changed while hashing.");sha.update(b,0,n);}}if(f.length()!=size||f.lastModified()!=modified)throw new IOException("File changed while hashing.");list.put(new JSONObject().put("name",filename(f.getName())).put("size",size).put("sha256",hex(sha.digest())));validOffer(new JSONObject().put("files",list));j.total+=size;}j.offer=validOffer(new JSONObject().put("files",list));runSend(j);}catch(Exception e){fail(j,e);}});return j.id;
+  return sendFiles(id,files,null);
+ }
+ public boolean isPaired(String id){return peers.containsKey(id);}
+ public FolderWatcher.Result watchResult(String id)throws Exception{Job j=jobs.get(id);if(j==null)throw new IOException("The automatic transfer was interrupted. Resume to retry.");return new FolderWatcher.Result(j.status,j.error);}
+ public String sendWatchedFile(String id,File file,String watchId)throws Exception{
+  if(watchId==null||!watchId.matches("[a-f0-9]{8}-([a-f0-9]{4}-){3}[a-f0-9]{12}"))throw new IOException("Invalid watched-folder transfer.");
+  return sendFiles(id,Collections.singletonList(file),watchId);
+ }
+ private String sendFiles(String id,List<File> files,String watchId)throws Exception{
+  if(files.isEmpty()||files.size()>100)throw new IOException("Choose 1-100 files.");Job j=outgoing(id);j.watchId=watchId;j.sources=new ArrayList<>(files);
+  senders.execute(()->{try{JSONArray list=new JSONArray();for(File f:files){if(j.cancelled)throw new IOException("Cancelled.");if(!f.isFile()||!f.getCanonicalPath().equals(f.getAbsolutePath())||f.length()>MAX_FILE)throw new IOException("Choose regular files up to 8 GiB.");long size=f.length(),modified=f.lastModified();MessageDigest sha=MessageDigest.getInstance("SHA-256");try(InputStream in=new FileInputStream(f)){byte[] b=new byte[65536];int n;long hashed=0;while((n=in.read(b))!=-1){if(j.cancelled)throw new IOException("Cancelled.");hashed+=n;if(hashed>size)throw new IOException("File size changed while hashing.");sha.update(b,0,n);}}if(f.length()!=size||f.lastModified()!=modified)throw new IOException("File changed while hashing.");list.put(new JSONObject().put("name",filename(f.getName())).put("size",size).put("sha256",hex(sha.digest())));validOffer(new JSONObject().put("files",list));j.total+=size;}JSONObject payload=new JSONObject().put("files",list);if(j.watchId!=null)payload.put("watchId",j.watchId);j.offer=validOffer(payload);runSend(j);}catch(Exception e){fail(j,e);}});return j.id;
  }
  public String sendText(String id,String text)throws Exception{JSONObject payload=validOffer(new JSONObject().put("files",new JSONArray()).put("text",text));Job j=outgoing(id);j.offer=payload;senders.execute(()->{try{runSend(j);}catch(Exception e){fail(j,e);}});return j.id;}
  private void runSend(Job j)throws Exception{
   if(server==null)throw new IOException("Enable transfers first.");
-  JSONObject result=request(j.device,"/offers",j.offer,j,null,0);j.remoteId=result.getString("id");if(!j.remoteId.matches("[a-f0-9-]{36}"))throw new IOException("Invalid transfer response.");long until=System.currentTimeMillis()+300000;
+  JSONObject result=request(j.device,"/offers",j.offer,j,null,0);j.remoteId=result.getString("id");if(!j.remoteId.matches("[a-f0-9-]{36}"))throw new IOException("Invalid transfer response.");if(j.offer.has("watchId")&&result.optBoolean("complete")){j.bytes=j.total;j.status="complete";persist();return;}long until=System.currentTimeMillis()+300000;
   while(true){if(j.cancelled)throw new IOException("Cancelled.");if(System.currentTimeMillis()>until)throw new IOException("Receiver did not approve in time.");JSONObject r=request(j.device,"/offers/"+j.remoteId,null,j,null,0);String status=r.getString("status");if(status.equals("ready")||status.equals("complete"))break;if(!status.equals("waiting"))throw new IOException(r.optString("error","Receiver "+status));Thread.sleep(750);}
   j.status="transferring";persist();JSONArray list=j.offer.getJSONArray("files");for(int i=0;i<list.length();i++){JSONObject f=list.getJSONObject(i);request(j.device,"/offers/"+j.remoteId+"/files/"+i,null,j,j.sources.get(i),f.getLong("size"));j.acknowledged=i+1;}
   JSONObject end=request(j.device,"/offers/"+j.remoteId,null,j,null,0);if(!end.optString("status").equals("complete"))throw new IOException("Receiver did not confirm integrity.");j.status="complete";persist();

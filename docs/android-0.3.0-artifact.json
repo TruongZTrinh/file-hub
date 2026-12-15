@@ -1,0 +1,19 @@
+{
+    "version":  "0.3.0",
+    "versionCode":  2,
+    "package":  "com.personal.filehub",
+    "minSdk":  26,
+    "targetSdk":  35,
+    "sourceCommit":  "39e7afa6c87c8b858091dd246d8c006648d198ee",
+    "sourceDirty":  true,
+    "builtOn":  "2026-12-14",
+    "path":  "artifacts/android/file-hub-0.3.0-preview.apk",
+    "bytes":  349920,
+    "sha256":  "feafa469e522199e26c465342dba62c5e2c3053a3b9bfc7f1323c3d0cb60fb18",
+    "signing":  "Android development certificate, no owner production signing",
+    "certificateSha256":  "027201b63fbde97a49f088b95dce152b0937568c96da02774a1e18fbc074b300",
+    "cameraDeviceChecks":  false,
+    "emulatorBlockedBy":  "Host lacks Android emulator acceleration driver",
+    "lintErrors":  0,
+    "lintWarnings":  23
+}
